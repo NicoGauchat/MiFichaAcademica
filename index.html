@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ficha Académica — Ingeniería</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div class="bg-orbs">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-title">
+        <span class="header-icon">🎓</span>
+        <div>
+          <h1>Ficha Académica</h1>
+          <p class="header-sub">Ingeniería en Sistemas de Información</p>
+        </div>
+      </div>
+      <div class="header-stats" id="headerStats"></div>
+      <nav class="tab-nav">
+        <button class="tab-btn active" id="tabFicha" data-tab="ficha">📋 Ficha</button>
+        <button class="tab-btn" id="tabCalendar" data-tab="calendar">📅 Calendario</button>
+      </nav>
+      <button class="sync-indicator sync-disconnected" id="syncIndicator"
+        title="Configurar sincronización entre computadoras">
+        ☁️ <span>Sin sincronización</span>
+      </button>
+    </div>
+    <div class="progress-bar-wrap" id="progressWrap">
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+      <span class="progress-label" id="progressLabel"></span>
+    </div>
+  </header>
+
+
+
+  <!-- ── FICHA VIEW ── -->
+  <div id="fichaView">
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <div class="filter-group">
+        <button class="filter-btn active" data-filter="all" id="filterAll">Todas</button>
+        <button class="filter-btn" data-filter="1" id="filter1">1° Año</button>
+        <button class="filter-btn" data-filter="2" id="filter2">2° Año</button>
+        <button class="filter-btn" data-filter="3" id="filter3">3° Año</button>
+        <button class="filter-btn" data-filter="4" id="filter4">4° Año</button>
+        <button class="filter-btn" data-filter="5" id="filter5">5° Año</button>
+      </div>
+      <div class="filter-group">
+        <button class="filter-btn status-btn" data-status="Promocionada">✨ Promocionada</button>
+        <button class="filter-btn status-btn" data-status="Aprobada">✅ Aprobada</button>
+        <button class="filter-btn status-btn" data-status="Regular">📘 Regular</button>
+        <button class="filter-btn status-btn" data-status="Regular Inscripto">📝 Insc. Regular</button>
+        <button class="filter-btn status-btn" data-status="No Inscripto">⭕ No Inscripto</button>
+      </div>
+      <input class="search-input" type="text" id="searchInput" placeholder="🔍 Buscar materia..." />
+    </div>
+    <main class="main-content" id="mainContent"></main>
+  </div>
+
+  <!-- ── CALENDAR VIEW ── -->
+  <div id="calendarView" style="display:none">
+    <div class="cal-layout">
+      <!-- Left: month grid -->
+      <div class="cal-main">
+        <div class="cal-header-bar">
+          <button class="cal-nav-btn" id="calPrev">‹</button>
+          <h2 class="cal-month-title" id="calMonthTitle"></h2>
+          <button class="cal-nav-btn" id="calNext">›</button>
+          <button class="cal-today-btn" id="calToday">Hoy</button>
+        </div>
+        <div class="cal-grid-header">
+          <span>Dom</span><span>Lun</span><span>Mar</span>
+          <span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <!-- Right: upcoming + legend -->
+      <aside class="cal-aside">
+        <div class="cal-legend">
+          <h3>Tipos de evento</h3>
+          <div class="legend-items">
+            <span class="leg-dot ev-tp"></span><span>Trabajo Práctico</span>
+            <span class="leg-dot ev-parcial"></span><span>Parcial</span>
+            <span class="leg-dot ev-final"></span><span>Final</span>
+            <span class="leg-dot ev-tarea"></span><span>Tarea</span>
+            <span class="leg-dot ev-otro"></span><span>Otro</span>
+          </div>
+        </div>
+        <div class="cal-upcoming">
+          <h3>Próximos eventos</h3>
+          <div id="upcomingList"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Subject Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modal">
+      <button class="modal-close" id="modalClose">✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- Event Modal -->
+  <div class="modal-overlay" id="eventModalOverlay">
+    <div class="modal event-modal" id="eventModal">
+      <button class="modal-close" id="eventModalClose">✕</button>
+      <h2 class="modal-title" id="eventModalTitle">Nuevo Evento</h2>
+      <div class="ev-form">
+        <label>Título</label>
+        <input type="text" id="evTitle" placeholder="Ej: Parcial 1 de Programación II" class="ev-input" />
+
+        <label>Tipo</label>
+        <div class="ev-type-grid" id="evTypeGrid">
+          <button class="ev-type-btn ev-tp" data-type="tp">📄 TP</button>
+          <button class="ev-type-btn ev-parcial" data-type="parcial">📝 Parcial</button>
+          <button class="ev-type-btn ev-final" data-type="final">🎯 Final</button>
+          <button class="ev-type-btn ev-tarea" data-type="tarea">✏️ Tarea</button>
+          <button class="ev-type-btn ev-otro" data-type="otro">📌 Otro</button>
+        </div>
+
+        <label>Materia (opcional)</label>
+        <select id="evSubject" class="ev-input">
+          <option value="">— Sin materia —</option>
+        </select>
+
+        <div class="ev-row">
+          <div>
+            <label>Fecha</label>
+            <input type="date" id="evDate" class="ev-input" />
+          </div>
+          <div>
+            <label>Hora (opcional)</label>
+            <input type="time" id="evTime" class="ev-input" />
+          </div>
+        </div>
+
+        <label>Notas</label>
+        <textarea id="evNotes" class="ev-input ev-textarea" placeholder="Temas a estudiar, detalles..."></textarea>
+
+        <div class="ev-form-actions">
+          <button class="btn-danger" id="evDeleteBtn" style="display:none">🗑 Eliminar</button>
+          <button class="btn-save" id="evSaveBtn">💾 Guardar evento</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sync Modal -->
+  <div class="modal-overlay" id="syncModalOverlay">
+    <div class="modal sync-modal" id="syncModal">
+      <button class="modal-close" id="syncModalClose">✕</button>
+      <div class="sync-modal-content">
+        <div class="sync-modal-icon">☁️</div>
+        <h2 class="sync-modal-title">Sincronización entre computadoras</h2>
+        <p class="sync-modal-desc">
+          Tu ficha se guarda en un archivo <code>ficha_state.json</code> dentro de tu carpeta de
+          <strong>OneDrive</strong>.
+          Ambas computadoras leen y escriben el mismo archivo → sincronización automática.
+        </p>
+        <div class="sync-steps">
+          <div class="sync-step"><span class="step-num">1</span>
+            <div><strong>Primera vez</strong> → Creá un archivo nuevo en tu carpeta de OneDrive.</div>
+          </div>
+          <div class="sync-step"><span class="step-num">2</span>
+            <div><strong>Segunda PC</strong> → Conectá el mismo archivo que ya existe en OneDrive.</div>
+          </div>
+          <div class="sync-step"><span class="step-num">3</span>
+            <div>¡Listo! Cada cambio se guarda automáticamente y OneDrive lo sincroniza.</div>
+          </div>
+        </div>
+        <div class="sync-actions">
+          <button class="sync-btn sync-btn-primary" id="btnConnectNew">📄 Crear archivo nuevo (1ra vez)</button>
+          <button class="sync-btn sync-btn-secondary" id="btnConnectExisting">📂 Conectar archivo existente (2da
+            PC)</button>
+          <button class="sync-btn sync-btn-danger" id="btnDisconnect">🔌 Desconectar archivo</button>
+        </div>
+        <p class="sync-note">⚠️ Requiere <strong>Chrome</strong> o <strong>Edge</strong>. En Firefox usá
+          exportar/importar manualmente.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="calendar.js"></script>
+</body>
+
+</html>
