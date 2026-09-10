@@ -4,9 +4,9 @@ const STORAGE_KEY = 'fichaAcademica_v1'; // fallback localStorage
 const IDB_NAME = 'fichaAcademicaDB';
 const IDB_STORE = 'fileHandles';
 const IDB_KEY = 'stateFileHandle';
-
-// Global calendar events (shared with calendar.js)
-let calendarEvents = [];
+const REPO_STATE_FILE = 'ficha_state.json';
+// Conserva datos heredados que ya existan en respaldos, sin exponer la función eliminada.
+let legacyEvents = [];
 
 // ── Sync state (UI indicator) ─────────────────────────────────────────────────
 let syncFileHandle = null; // FileSystemFileHandle if connected
@@ -64,7 +64,7 @@ async function idbDel(key) {
 function serializeState() {
   return JSON.stringify({
     subjects: subjects.map(s => ({ id: s.id, status: s.status, nota: s.nota })),
-    events: calendarEvents,
+    events: legacyEvents,
   }, null, 2);
 }
 function applyState(json) {
@@ -76,9 +76,7 @@ function applyState(json) {
       const s = subjects.find(x => x.id === saved.id);
       if (s) { s.status = saved.status; s.nota = saved.nota ?? null; }
     });
-    if (!Array.isArray(state) && Array.isArray(state.events)) {
-      calendarEvents = state.events;
-    }
+    if (!Array.isArray(state) && Array.isArray(state.events)) legacyEvents = state.events;
   } catch (e) { console.warn('Estado inválido:', e); }
 }
 
@@ -190,13 +188,27 @@ function loadStateLocalStorage() {
   if (raw) applyState(raw);
 }
 
+async function loadStateFromRepository() {
+  try {
+    const response = await fetch(new URL(REPO_STATE_FILE, document.baseURI), { cache: 'no-store' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    applyState(await response.text());
+    return true;
+  } catch (e) {
+    // file:// and a first local opening cannot fetch files; data.js/localStorage stay as safe fallbacks.
+    console.info('No se pudo leer ficha_state.json desde el repositorio.', e);
+    return false;
+  }
+}
+
 // ── Unified save / load ───────────────────────────────────────────────────────
-function saveState() {
-  saveStateToFile(); // async, also falls back to localStorage
+async function saveState() {
   saveStateLocalStorage();
+  await saveStateToFile(); // also keeps the local copy when no file is connected
 }
 async function loadState() {
-  loadStateLocalStorage(); // load from localStorage first (instant)
+  const loadedFromRepository = await loadStateFromRepository();
+  if (!loadedFromRepository) loadStateLocalStorage();
   await tryRestoreFileHandle(); // then try file (may override)
 }
 
@@ -529,9 +541,14 @@ function renderModal(id) {
   });
 }
 
-function saveModal(id) {
+async function saveModal(id) {
   const s = subjects.find(x => x.id === id);
   if (!s) return;
+
+  const saveButton = document.getElementById('saveBtn');
+  saveButton.disabled = true;
+  saveButton.classList.add('is-saving');
+  saveButton.textContent = 'Guardando cambios…';
 
   const selected = document.querySelector('.status-opt.selected');
   if (selected) {
@@ -542,7 +559,11 @@ function saveModal(id) {
   const notaVal = document.getElementById('notaInput').value;
   s.nota = notaVal !== '' ? parseFloat(notaVal) : null;
 
-  saveState();
+  await saveState();
+  saveButton.classList.remove('is-saving');
+  saveButton.textContent = '✓ Cambios guardados';
+  saveButton.classList.add('is-saved');
+  await new Promise(resolve => setTimeout(resolve, 420));
   closeModal();
   renderCards();
 
